@@ -22,18 +22,7 @@ public final class Hall {
 
     private final int rate;
     private final float wet;
-    private final Fft fft = new Fft(BLOCK * 2);
-    private final int parts;
-    /** Spectra of the answer, part by part, bins 0 to BLOCK only: [channel][part][bin]. */
-    private final float[][][] answerRe, answerIm;
-    /** Spectra of past input blocks, the newest at {@link #newest}. */
-    private final float[][] pastRe, pastIm;
-    private int newest;
-    private final float[] input = new float[BLOCK * 2];
-    private final float[] outLeft = new float[BLOCK], outRight = new float[BLOCK];
-    private final float[] re = new float[BLOCK * 2], im = new float[BLOCK * 2];
-    private final float[] sumRe = new float[BLOCK + 1], sumIm = new float[BLOCK + 1];
-    private int fill;
+    private final Convolver convolver;
 
     /** A hall as it would sound from good seats: the echo stays behind the instrument. The default. */
     public static Hall natural(int rate) {
@@ -52,73 +41,21 @@ public final class Hall {
     public Hall(int rate, double seconds, float wet) {
         this.rate = rate;
         this.wet = wet;
-        float[][] answer = answer(rate, seconds, 2026);
-        int length = answer[0].length;
-        parts = (length + BLOCK - 1) / BLOCK;
-        answerRe = new float[2][parts][BLOCK + 1];
-        answerIm = new float[2][parts][BLOCK + 1];
-        for (int c = 0; c < 2; c++) {
-            for (int p = 0; p < parts; p++) {
-                java.util.Arrays.fill(re, 0);
-                java.util.Arrays.fill(im, 0);
-                for (int i = 0; i < BLOCK && p * BLOCK + i < length; i++) re[i] = answer[c][p * BLOCK + i];
-                fft.transform(re, im, false);
-                System.arraycopy(re, 0, answerRe[c][p], 0, BLOCK + 1);
-                System.arraycopy(im, 0, answerIm[c][p], 0, BLOCK + 1);
-            }
-        }
-        pastRe = new float[parts][BLOCK + 1];
-        pastIm = new float[parts][BLOCK + 1];
+        this.convolver = new Convolver(answer(rate, seconds, 2026), BLOCK);
     }
 
     /** Seconds the echo keeps sounding after the music stops. */
     public double tail() {
-        return parts * BLOCK / (double) rate;
+        return convolver.seconds(rate);
     }
 
     /** Adds the echo of the frames to themselves, in place. */
     public void process(float[] left, float[] right, int offset, int frames) {
-        for (int i = 0; i < frames; i++) {
-            int at = offset + i;
-            input[BLOCK + fill] = 0.5f * (left[at] + right[at]);
-            float l = outLeft[fill], r = outRight[fill];
-            left[at] += wet * l;
-            right[at] += wet * r;
-            if (++fill == BLOCK) {
-                convolve();
-                fill = 0;
-            }
-        }
-    }
-
-    private void convolve() {
-        // overlap-save: the transform sees the previous block and this one
-        System.arraycopy(input, 0, re, 0, BLOCK * 2);
-        java.util.Arrays.fill(im, 0);
-        fft.transform(re, im, false);
-        newest = (newest + parts - 1) % parts;
-        System.arraycopy(re, 0, pastRe[newest], 0, BLOCK + 1);
-        System.arraycopy(im, 0, pastIm[newest], 0, BLOCK + 1);
-        System.arraycopy(input, BLOCK, input, 0, BLOCK);
-
-        for (int c = 0; c < 2; c++) {
-            java.util.Arrays.fill(sumRe, 0);
-            java.util.Arrays.fill(sumIm, 0);
-            for (int p = 0; p < parts; p++) {
-                float[] xr = pastRe[(newest + p) % parts], xi = pastIm[(newest + p) % parts];
-                float[] hr = answerRe[c][p], hi = answerIm[c][p];
-                for (int k = 0; k <= BLOCK; k++) {
-                    sumRe[k] += xr[k] * hr[k] - xi[k] * hi[k];
-                    sumIm[k] += xr[k] * hi[k] + xi[k] * hr[k];
-                }
-            }
-            int n = BLOCK * 2;
-            for (int k = 0; k <= BLOCK; k++) { re[k] = sumRe[k]; im[k] = sumIm[k]; }
-            for (int k = 1; k < BLOCK; k++) { re[n - k] = sumRe[k]; im[n - k] = -sumIm[k]; }
-            fft.transform(re, im, true);
-            float[] out = c == 0 ? outLeft : outRight;
-            float scale = 1f / n;
-            for (int i = 0; i < BLOCK; i++) out[i] = re[BLOCK + i] * scale;
+        Convolver c = convolver;
+        for (int i = offset; i < offset + frames; i++) {
+            c.step(0.5f * (left[i] + right[i]));
+            left[i] += wet * c.last(0);
+            right[i] += wet * c.last(1);
         }
     }
 

@@ -118,7 +118,7 @@ public final class Sampler {
     }
 
     /** How far the dampers are lifted by the pedal: 0 resting, 1 fully off the strings. */
-    private float lifted() {
+    float lifted() {
         float x = (pedal - 30) / 70f;
         if (x <= 0) return 0;
         if (x >= 1) return 1;

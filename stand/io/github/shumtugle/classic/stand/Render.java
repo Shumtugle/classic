@@ -19,6 +19,8 @@ import java.io.OutputStream;
  * Usage: Render INSTRUMENT_FOLDER MIDI_FILE OUTPUT.wav [options]
  *   --dry            no hall
  *   --grand          the large hall instead of the natural one
+ *   --no-resonance   the strings do not sing along under the pedal
+ *   --halo AMOUNT    how loudly they sing along (default 0.035)
  *   --auto-pedal     pedal a score that has no pedalling of its own
  *   --no-pedal       drop the pedalling of the score (to compare with the automatic one)
  *   --hall SECONDS   how long the hall rings (default 2.0)
@@ -29,14 +31,16 @@ import java.io.OutputStream;
 public final class Render {
     public static void main(String[] args) throws Exception {
         File folder = new File(args[0]);
-        boolean dry = false, grand = false, autoPedal = false, noPedal = false;
+        boolean dry = false, grand = false, autoPedal = false, noPedal = false, noResonance = false;
         double hallSeconds = -1, limit = 0;
-        float wet = -1, master = 0.7f;
+        float wet = -1, master = 0.7f, halo = -1;
         for (int i = 3; i < args.length; i++) {
             if (args[i].equals("--dry")) dry = true;
             else if (args[i].equals("--grand")) grand = true;
             else if (args[i].equals("--auto-pedal")) autoPedal = true;
             else if (args[i].equals("--no-pedal")) noPedal = true;
+            else if (args[i].equals("--no-resonance")) noResonance = true;
+            else if (args[i].equals("--halo")) halo = Float.parseFloat(args[++i]);
             else if (args[i].equals("--hall")) hallSeconds = Double.parseDouble(args[++i]);
             else if (args[i].equals("--wet")) wet = Float.parseFloat(args[++i]);
             else if (args[i].equals("--master")) master = Float.parseFloat(args[++i]);
@@ -52,7 +56,9 @@ public final class Render {
         if (dry) hall = null;
         else if (hallSeconds < 0 && wet < 0) hall = grand ? Hall.grand(rate) : Hall.natural(rate);
         else hall = new Hall(rate, hallSeconds > 0 ? hallSeconds : grand ? 2.4 : 2.0, wet >= 0 ? wet : grand ? 0.7f : 0.32f);
-        Performance performance = new Performance(score, piano, rate, hall, master);
+        Performance performance = new Performance(score, piano, rate, hall,
+                noResonance ? null : halo >= 0 ? new io.github.shumtugle.classic.Resonance(rate, halo)
+                        : io.github.shumtugle.classic.Resonance.standard(rate), master);
 
         int block = 512;
         float[] left = new float[block], right = new float[block];

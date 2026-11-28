@@ -10,6 +10,7 @@ Status: 0.1, works on a computer; not yet on a phone.
 - **Plays a sampled instrument** — many velocity layers, each recording stretched at most a semitone, cubic interpolation.
 - **Treats the sustain pedal as a position, not a switch.** Half pedalling only partly damps a string, as on a real piano. A string sounds while its key is down and then while the pedal holds its damper off; the top strings have no dampers.
 - **Plays the mechanics too:** the damper landing on a string (quieter the longer the key was held), the pedal going down and up. A key struck again fades its previous sound in a quarter of a second.
+- **Lets the free strings sing along under the pedal.** With the dampers lifted, strings nobody struck answer the music through their partials: the halo a pianist hears when the pedal goes down. The answer of all 88 open strings is drawn once and the sound is convolved with it while the pedal lets it in; when the dampers fall, the halo dies with them.
 - **Pedals a score that has none** (`Pedal.auto`), as a pianist would for most music: the pedal changes with the harmony, read from the bass, and changes late — up as the new bass note sounds, down again a moment after. Where the harmony moves too fast it stays up; where a melody runs through many notes foreign to the harmony it goes down only part way.
 - **Puts the instrument in a hall** — two to choose from: *natural* (the default: the echo stays behind the instrument, as from good seats) and *grand* (a large, generous hall for mood, the echo twice as loud and a little longer). The hall's answer to a clap is drawn once — early reflections, then a dense tail that dies away sooner in the treble than in the bass — and the sound is convolved with it in blocks of 1024 frames, so the cost does not depend on the length of the tail.
 
@@ -56,7 +57,7 @@ java -cp build io.github.shumtugle.classic.stand.Render PIANO_FOLDER piece.mid d
 python3 stand/clicks.py out.wav        # looks for clicks
 ```
 
-Options: `--dry` (no hall), `--grand` (the large hall), `--auto-pedal`, `--no-pedal` (drop the score's own pedalling, to compare), `--hall SECONDS`, `--wet AMOUNT`, `--master GAIN`, `--seconds N`.
+Options: `--dry` (no hall), `--no-resonance`, `--halo AMOUNT` (default 0.035), `--grand` (the large hall), `--auto-pedal`, `--no-pedal` (drop the score's own pedalling, to compare), `--hall SECONDS`, `--wet AMOUNT`, `--master GAIN`, `--seconds N`.
 
 ## Licence
 

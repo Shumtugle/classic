@@ -12,6 +12,7 @@ public final class Performance {
     private final Score score;
     private final Sampler sampler;
     private final Hall hall;
+    private final Resonance resonance;
     private final int rate;
     private final float master;
     private int next;
@@ -19,14 +20,21 @@ public final class Performance {
     private long silentSince = -1;
     private int mostVoices;
 
-    /**
-     * @param hall   the room, or null for the bare instrument
-     * @param master overall loudness before the limiter
-     */
+    /** The usual setup: the strings sing along under the pedal. */
     public Performance(Score score, Instrument instrument, int rate, Hall hall, float master) {
+        this(score, instrument, rate, hall, Resonance.standard(rate), master);
+    }
+
+    /**
+     * @param hall      the room, or null for the bare instrument
+     * @param resonance the open strings under the pedal, or null for none
+     * @param master    overall loudness before the limiter
+     */
+    public Performance(Score score, Instrument instrument, int rate, Hall hall, Resonance resonance, float master) {
         this.score = score;
         this.sampler = new Sampler(instrument, rate);
         this.hall = hall;
+        this.resonance = resonance;
         this.rate = rate;
         this.master = master;
     }
@@ -59,6 +67,7 @@ public final class Performance {
                 span = (int) Math.max(1, Math.min(span, until));
             }
             sampler.render(left, right, done, span);
+            if (resonance != null) resonance.process(left, right, done, span, sampler.lifted());
             mostVoices = Math.max(mostVoices, sampler.voices());
             done += span;
             frame += span;
@@ -75,7 +84,7 @@ public final class Performance {
     private long remaining() {
         if (next < score.size() || sampler.sounding()) { silentSince = -1; return Long.MAX_VALUE; }
         if (silentSince < 0) silentSince = frame;
-        double ring = hall == null ? 0.05 : hall.tail();
+        double ring = Math.max(hall == null ? 0.05 : hall.tail(), resonance != null && resonance.ringing() ? resonance.tail(rate) : 0);
         return Math.max(0, (long) (ring * rate) - (frame - silentSince));
     }
 
