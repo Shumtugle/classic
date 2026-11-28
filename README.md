@@ -32,6 +32,10 @@ while ((n = p.render(left, right, 512)) > 0) {
 
 `render` may be called from the audio thread; events land on their exact frame, and the end comes after the last string and the last echo have died away.
 
+## On a phone
+
+See [ANDROID.md](ANDROID.md): where the pieces go, the player that feeds the audio output, and what to check before shipping.
+
 ## Instrument folder
 
 A text file `instrument.txt` and the recordings as raw 16-bit little-endian stereo. The recordings are mapped from their files rather than read, so a large instrument costs little memory until it is played.
