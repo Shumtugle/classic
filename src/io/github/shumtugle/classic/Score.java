@@ -37,6 +37,56 @@ public final class Score {
         return time.length;
     }
 
+    /** True when the player used the sustain pedal anywhere in the piece. */
+    public boolean hasPedal() {
+        for (int i = 0; i < kind.length; i++) if (kind[i] == CONTROL && a[i] == 64) return true;
+        return false;
+    }
+
+    /** The same score without its sustain pedalling. */
+    public Score withoutPedal() {
+        int n = 0;
+        for (int i = 0; i < size(); i++) if (!(kind[i] == CONTROL && a[i] == 64)) n++;
+        double[] t = new double[n];
+        int[] k = new int[n], x = new int[n], y = new int[n];
+        for (int i = 0, j = 0; i < size(); i++) {
+            if (kind[i] == CONTROL && a[i] == 64) continue;
+            t[j] = time[i]; k[j] = kind[i]; x[j] = a[i]; y[j++] = b[i];
+        }
+        return new Score(t, k, x, y);
+    }
+
+    /**
+     * A score from loose events, put in playing order: by time, and at the
+     * same moment a key going up first, then the pedals, then a key going down.
+     */
+    static Score of(double[] time, int[] kind, int[] a, int[] b, int count) {
+        Integer[] order = new Integer[count];
+        for (int i = 0; i < count; i++) order[i] = i;
+        final double[] t = time;
+        final int[] k = kind;
+        Arrays.sort(order, new java.util.Comparator<Integer>() {
+            @Override public int compare(Integer x, Integer y) {
+                int c = Double.compare(t[x], t[y]);
+                return c != 0 ? c : rank(k[x]) - rank(k[y]);
+            }
+        });
+        double[] t2 = new double[count];
+        int[] k2 = new int[count], a2 = new int[count], b2 = new int[count];
+        for (int i = 0; i < count; i++) {
+            int j = order[i];
+            t2[i] = time[j];
+            k2[i] = kind[j];
+            a2[i] = a[j];
+            b2[i] = b[j];
+        }
+        return new Score(t2, k2, a2, b2);
+    }
+
+    private static int rank(int kind) {
+        return kind == KEY_UP ? 0 : kind == CONTROL ? 1 : 2;
+    }
+
     public static Score read(InputStream in) throws IOException {
         ByteArrayOutputStream all = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
