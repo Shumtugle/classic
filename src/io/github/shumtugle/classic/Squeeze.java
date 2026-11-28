@@ -63,6 +63,37 @@ public final class Squeeze {
         }
     }
 
+    /**
+     * Opens a packed instrument folder into a playable one: every packed
+     * recording is opened back into raw, the small text files are copied,
+     * and the instrument's description is written last, so a folder cut short
+     * halfway is never taken for a whole instrument.
+     */
+    public static void openInstrument(File packed, File playable) throws IOException {
+        playable.mkdirs();
+        String[] names = packed.list();
+        if (names == null) throw new IOException("no folder " + packed);
+        java.util.Arrays.sort(names);
+        for (String n : names) {
+            File from = new File(packed, n);
+            if (n.endsWith(".sq")) unpack(from, new File(playable, n.substring(0, n.length() - 3) + ".pcm"));
+            else if (!n.equals(Instrument.MANIFEST) && from.isFile()) copy(from, new File(playable, n));
+        }
+        copy(new File(packed, Instrument.MANIFEST), new File(playable, Instrument.MANIFEST));
+    }
+
+    private static void copy(File from, File to) throws IOException {
+        InputStream in = new FileInputStream(from);
+        OutputStream out = new FileOutputStream(to);
+        try {
+            byte[] b = new byte[1 << 16];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+        } finally {
+            in.close();
+            out.close();
+        }
+    }
+
     static short[] read(File raw) throws IOException {
         RandomAccessFile f = new RandomAccessFile(raw, "r");
         try {

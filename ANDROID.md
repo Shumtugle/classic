@@ -22,6 +22,14 @@ An instrument is a folder: `instrument.txt` plus the recordings as raw 16-bit st
 <app files>/classic/piano/CREDITS.txt
 ```
 
+The part arrives packed: an uncompressed archive of recordings squeezed without loss to about a fifth of their raw size. Unpack the archive into a folder, then open it once into a playable folder on a background thread:
+
+```java
+Squeeze.openInstrument(packedFolder, new File(getFilesDir(), "classic/piano"));
+```
+
+The description `instrument.txt` is written last, so a folder interrupted halfway is never taken for a whole instrument. The packed folder can be deleted afterwards. Sizes, packed and opened: light (8 velocity layers) 126 MB and 629 MB; full (16 layers) 250 MB and 1.25 GB.
+
 The recordings are mapped from storage, not read into memory: opening the instrument is quick and costs little memory, and a key's recording is paged in the first time it sounds.
 
 **Credits are required.** The piano recordings are under a licence that asks for the author to be named. Show the line from `CREDITS.txt` in the app's about screen and on its page.
