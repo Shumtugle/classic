@@ -61,7 +61,7 @@ java -cp build io.github.shumtugle.classic.stand.Render PIANO_FOLDER piece.mid d
 python3 stand/clicks.py out.wav        # looks for clicks
 ```
 
-Options: `--dry` (no hall), `--no-resonance`, `--halo AMOUNT` (default 0.035), `--grand` (the large hall), `--auto-pedal`, `--no-pedal` (drop the score's own pedalling, to compare), `--hall SECONDS`, `--wet AMOUNT`, `--master GAIN`, `--seconds N`.
+Options: `--from S` (start S seconds in), `--level LUFS` (even loudness), `--dry` (no hall), `--no-resonance`, `--halo AMOUNT` (default 0.035), `--grand` (the large hall), `--auto-pedal`, `--no-pedal` (drop the score's own pedalling, to compare), `--hall SECONDS`, `--wet AMOUNT`, `--master GAIN`, `--seconds N`.
 
 ## Licence
 

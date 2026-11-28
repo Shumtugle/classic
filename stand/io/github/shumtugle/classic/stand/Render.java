@@ -27,12 +27,14 @@ import java.io.OutputStream;
  *   --wet AMOUNT     loudness of the echo (default 0.32)
  *   --master GAIN    overall loudness (default 0.7)
  *   --seconds N      stop after N seconds of music
+ *   --from S         start S seconds into the score, pedals as they were there
+ *   --level LUFS     set the overall loudness from the score to reach this loudness
  */
 public final class Render {
     public static void main(String[] args) throws Exception {
         File folder = new File(args[0]);
         boolean dry = false, grand = false, autoPedal = false, noPedal = false, noResonance = false;
-        double hallSeconds = -1, limit = 0;
+        double hallSeconds = -1, limit = 0, from = 0, level = 1;
         float wet = -1, master = 0.7f, halo = -1;
         for (int i = 3; i < args.length; i++) {
             if (args[i].equals("--dry")) dry = true;
@@ -45,6 +47,8 @@ public final class Render {
             else if (args[i].equals("--wet")) wet = Float.parseFloat(args[++i]);
             else if (args[i].equals("--master")) master = Float.parseFloat(args[++i]);
             else if (args[i].equals("--seconds")) limit = Double.parseDouble(args[++i]);
+            else if (args[i].equals("--from")) from = Double.parseDouble(args[++i]);
+            else if (args[i].equals("--level")) level = Double.parseDouble(args[++i]);
         }
         int rate = 48000;
         long t0 = System.nanoTime();
@@ -52,6 +56,8 @@ public final class Render {
         Score score = Score.read(new FileInputStream(args[1]));
         if (noPedal) score = score.withoutPedal();
         if (autoPedal) score = io.github.shumtugle.classic.Pedal.auto(score);
+        if (from > 0) score = score.from(from);
+        if (level <= 0) master = Performance.master(score, level);
         Hall hall;
         if (dry) hall = null;
         else if (hallSeconds < 0 && wet < 0) hall = grand ? Hall.grand(rate) : Hall.natural(rate);

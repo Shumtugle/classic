@@ -43,6 +43,58 @@ public final class Score {
         return false;
     }
 
+    /**
+     * The rest of the score from a moment on, starting at zero: for going on
+     * where the listener stopped, or for a jump. Keys struck before the moment
+     * are left out; the pedals are where the player had them at that moment.
+     */
+    public Score from(double seconds) {
+        int pedal = -1, soft = -1, first = 0;
+        while (first < size() && time[first] < seconds) {
+            if (kind[first] == CONTROL && a[first] == 64) pedal = b[first];
+            if (kind[first] == CONTROL && a[first] == 67) soft = b[first];
+            first++;
+        }
+        int extra = (pedal >= 0 ? 1 : 0) + (soft >= 0 ? 1 : 0);
+        int n = size() - first + extra;
+        double[] t = new double[n];
+        int[] k = new int[n], x = new int[n], y = new int[n];
+        int j = 0;
+        if (pedal >= 0) { k[j] = CONTROL; x[j] = 64; y[j++] = pedal; }
+        if (soft >= 0) { k[j] = CONTROL; x[j] = 67; y[j++] = soft; }
+        for (int i = first; i < size(); i++, j++) {
+            t[j] = time[i] - seconds;
+            k[j] = kind[i];
+            x[j] = a[i];
+            y[j] = b[i];
+        }
+        return new Score(t, k, x, y);
+    }
+
+    /**
+     * Roughly how loud the piece will sound, in loudness units against full
+     * scale, played with the default loudness in the natural hall; told from
+     * how hard and how often the keys are struck, without playing anything.
+     * Off by up to about two units either way.
+     */
+    public double loudness() {
+        int notes = 0;
+        double energy = 0, firstOnset = -1, lastOnset = 0;
+        for (int i = 0; i < size(); i++) {
+            if (kind[i] != KEY_DOWN) continue;
+            double v = b[i] / 127.0;
+            double g = Math.pow(10, (-18 + 18 * v) / 20) * (0.27 + 0.73 * v * v);
+            energy += g * g;
+            notes++;
+            if (firstOnset < 0) firstOnset = time[i];
+            lastOnset = time[i];
+        }
+        if (notes == 0) return -70;
+        double perSecond = notes / (lastOnset - firstOnset + 1);
+        double e = 10 * Math.log10(energy / notes) + 10 * Math.log10(perSecond);
+        return 0.79 * e - 19.22;
+    }
+
     /** The same score without its sustain pedalling. */
     public Score withoutPedal() {
         int n = 0;
