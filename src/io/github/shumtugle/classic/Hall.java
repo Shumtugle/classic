@@ -35,6 +35,16 @@ public final class Hall {
     private final float[] sumRe = new float[BLOCK + 1], sumIm = new float[BLOCK + 1];
     private int fill;
 
+    /** A hall as it would sound from good seats: the echo stays behind the instrument. The default. */
+    public static Hall natural(int rate) {
+        return new Hall(rate, 2.0, 0.32f);
+    }
+
+    /** A large, generous hall for mood: the echo twice as loud and a little longer. */
+    public static Hall grand(int rate) {
+        return new Hall(rate, 2.4, 0.7f);
+    }
+
     /**
      * @param seconds how long the middle of the range takes to fall by 60 dB
      * @param wet     loudness of the echo against the dry sound

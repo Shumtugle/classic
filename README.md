@@ -10,14 +10,14 @@ Status: 0.1, works on a computer; not yet on a phone.
 - **Plays a sampled instrument** — many velocity layers, each recording stretched at most a semitone, cubic interpolation.
 - **Treats the sustain pedal as a position, not a switch.** Half pedalling only partly damps a string, as on a real piano. A string sounds while its key is down and then while the pedal holds its damper off; the top strings have no dampers.
 - **Plays the mechanics too:** the damper landing on a string (quieter the longer the key was held), the pedal going down and up. A key struck again fades its previous sound in a quarter of a second.
-- **Puts the instrument in a hall.** The hall's answer to a clap is drawn once — early reflections, then a dense tail that dies away sooner in the treble than in the bass — and the sound is convolved with it in blocks of 1024 frames, so the cost does not depend on the length of the tail.
+- **Puts the instrument in a hall** — two to choose from: *natural* (the default: the echo stays behind the instrument, as from good seats) and *grand* (a large, generous hall for mood, the echo twice as loud and a little longer). The hall's answer to a clap is drawn once — early reflections, then a dense tail that dies away sooner in the treble than in the bass — and the sound is convolved with it in blocks of 1024 frames, so the cost does not depend on the length of the tail.
 
 ## Use
 
 ```java
 Instrument piano = Instrument.open(new File("piano"));     // an instrument folder, see below
 Score score = Score.read(new FileInputStream("piece.mid"));
-Hall hall = new Hall(48000, 2.0, 0.32f);                     // rings 2 s in the middle range
+Hall hall = Hall.natural(48000);                             // or Hall.grand(48000), or null for none
 Performance p = new Performance(score, piano, 48000, hall, 0.7f);
 
 float[] left = new float[512], right = new float[512];
@@ -55,7 +55,7 @@ java -cp build io.github.shumtugle.classic.stand.Render PIANO_FOLDER piece.mid d
 python3 stand/clicks.py out.wav        # looks for clicks
 ```
 
-Options: `--dry` (no hall), `--hall SECONDS`, `--wet AMOUNT`, `--master GAIN`, `--seconds N`.
+Options: `--dry` (no hall), `--grand` (the large hall), `--hall SECONDS`, `--wet AMOUNT`, `--master GAIN`, `--seconds N`.
 
 ## Licence
 

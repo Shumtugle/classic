@@ -18,6 +18,7 @@ import java.io.OutputStream;
  *
  * Usage: Render INSTRUMENT_FOLDER MIDI_FILE OUTPUT.wav [options]
  *   --dry            no hall
+ *   --grand          the large hall instead of the natural one
  *   --hall SECONDS   how long the hall rings (default 2.0)
  *   --wet AMOUNT     loudness of the echo (default 0.32)
  *   --master GAIN    overall loudness (default 0.7)
@@ -26,11 +27,12 @@ import java.io.OutputStream;
 public final class Render {
     public static void main(String[] args) throws Exception {
         File folder = new File(args[0]);
-        boolean dry = false;
-        double hallSeconds = 2.0, limit = 0;
-        float wet = 0.32f, master = 0.7f;
+        boolean dry = false, grand = false;
+        double hallSeconds = -1, limit = 0;
+        float wet = -1, master = 0.7f;
         for (int i = 3; i < args.length; i++) {
             if (args[i].equals("--dry")) dry = true;
+            else if (args[i].equals("--grand")) grand = true;
             else if (args[i].equals("--hall")) hallSeconds = Double.parseDouble(args[++i]);
             else if (args[i].equals("--wet")) wet = Float.parseFloat(args[++i]);
             else if (args[i].equals("--master")) master = Float.parseFloat(args[++i]);
@@ -40,7 +42,10 @@ public final class Render {
         long t0 = System.nanoTime();
         Instrument piano = Instrument.open(folder);
         Score score = Score.read(new FileInputStream(args[1]));
-        Hall hall = dry ? null : new Hall(rate, hallSeconds, wet);
+        Hall hall;
+        if (dry) hall = null;
+        else if (hallSeconds < 0 && wet < 0) hall = grand ? Hall.grand(rate) : Hall.natural(rate);
+        else hall = new Hall(rate, hallSeconds > 0 ? hallSeconds : grand ? 2.4 : 2.0, wet >= 0 ? wet : grand ? 0.7f : 0.32f);
         Performance performance = new Performance(score, piano, rate, hall, master);
 
         int block = 512;
